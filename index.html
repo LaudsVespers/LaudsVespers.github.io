@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的私人书房</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; display: flex; justify-content: center; padding: 20px; }
+        .container { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 800px; }
+        h1 { text-align: center; color: #2c3e50; }
+        .hidden { display: none; }
+        .input-group { margin-bottom: 15px; }
+        input, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        textarea { height: 300px; font-size: 16px; line-height: 1.6; }
+        button { background-color: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        button:hover { background-color: #2980b9; }
+        .book-list { list-style-type: none; padding: 0; }
+        .book-list li { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <!-- 登录界面 -->
+    <div id="login-screen" class="container">
+        <h1>🔒 私人书房登录</h1>
+        <div class="input-group">
+            <label>请输入访问密码：</label>
+            <input type="password" id="password-input" placeholder="输入你设置的密码">
+        </div>
+        <button onclick="checkPassword()">进入书房</button>
+        <p style="color: red; font-size: 14px; display: none;" id="error-msg">密码错误，请重试！</p>
+    </div>
+
+    <!-- 书房主界面 -->
+    <div id="main-screen" class="container hidden">
+        <h1>📚 我的私人书房</h1>
+        
+        <!-- 写作区 -->
+        <h2>✍️ 灵感创作板</h2>
+        <div class="input-group">
+            <textarea id="writing-area" placeholder="在这里写下你的小说、梦境或灵感..."></textarea>
+        </div>
+        <button onclick="saveWriting()">保存当前创作</button>
+        <button onclick="clearWriting()" style="background-color: #e74c3c;">清空画板</button>
+
+        <hr style="margin: 30px 0;">
+
+        <!-- 藏书区 -->
+        <h2>📖 我的藏书阁</h2>
+        <div class="input-group" style="display: flex; gap: 10px;">
+            <input type="text" id="book-title" placeholder="书名" style="flex: 1;">
+            <input type="text" id="book-link" placeholder="阅读链接或本地路径" style="flex: 2;">
+            <button onclick="addBook()">添加</button>
+        </div>
+        <ul id="book-list" class="book-list"></ul>
+    </div>
+
+    <script>
+        // 【核心设置】在这里修改你的专属密码！
+        const MY_PASSWORD = "123456"; 
+
+        // 检查密码
+        function checkPassword() {
+            const input = document.getElementById('password-input').value;
+            if (input === MY_PASSWORD) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-screen').classList.remove('hidden');
+                loadBooks();
+                loadWriting();
+            } else {
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        }
+
+        // 写作功能 (利用浏览器的 LocalStorage 本地存储，数据只保存在你的电脑/手机浏览器里)
+        function saveWriting() {
+            const text = document.getElementById('writing-area').value;
+            localStorage.setItem('my_novel_draft', text);
+            alert('创作已保存到本地浏览器！');
+        }
+        function loadWriting() {
+            const text = localStorage.getItem('my_novel_draft');
+            if (text) document.getElementById('writing-area').value = text;
+        }
+        function clearWriting() {
+            if(confirm('确定要清空当前内容吗？')) {
+                document.getElementById('writing-area').value = '';
+                localStorage.removeItem('my_novel_draft');
+            }
+        }
+
+        // 藏书功能
+        function addBook() {
+            const title = document.getElementById('book-title').value;
+            const link = document.getElementById('book-link').value;
+            if (!title) return alert('请输入书名！');
+            
+            let books = JSON.parse(localStorage.getItem('my_books') || '[]');
+            books.push({ title, link });
+            localStorage.setItem('my_books', JSON.stringify(books));
+            
+            document.getElementById('book-title').value = '';
+            document.getElementById('book-link').value = '';
+            loadBooks();
+        }
+
+        function loadBooks() {
+            const books = JSON.parse(localStorage.getItem('my_books') || '[]');
+            const list = document.getElementById('book-list');
+            list.innerHTML = '';
+            books.forEach((book, index) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>📚 ${book.title}</span>
+                    <div>
+                        ${book.link ? `<a href="${book.link}" target="_blank"><button>阅读</button></a>` : ''}
+                        <button onclick="deleteBook(${index})" style="background-color: #e74c3c;">删除</button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        function deleteBook(index) {
+            let books = JSON.parse(localStorage.getItem('my_books') || '[]');
+            books.splice(index, 1);
+            localStorage.setItem('my_books', JSON.stringify(books));
+            loadBooks();
+        }
+    </script>
+</body>
+</html>
